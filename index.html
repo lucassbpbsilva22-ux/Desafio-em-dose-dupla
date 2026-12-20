@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desafio em Dose Dupla</title>
+  <style>
+    :root {
+      --fundo: #0d0d12;
+      --painel: #17171f;
+      --destaque: #ff3d6e;
+      --texto: #f2f2f5;
+      --suave: #8a8a99;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--fundo);
+      color: var(--texto);
+      min-height: 100vh;
+    }
+    header {
+      padding: 20px 24px;
+      border-bottom: 2px solid var(--destaque);
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { font-size: 1.6rem; letter-spacing: 1px; text-transform: uppercase; }
+    header span { color: var(--destaque); font-weight: 700; }
+    .container {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 24px;
+      padding: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .temporadas, .episodios-lista {
+      background: var(--painel);
+      border-radius: 12px;
+      padding: 16px;
+      align-self: start;
+    }
+    .titulo-bloco {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: var(--suave);
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+    .botao {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--texto);
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+      transition: background 0.2s;
+    }
+    .botao:hover { background: #22222c; }
+    .botao.ativo { background: var(--destaque); color: #fff; font-weight: 600; }
+    .botao:disabled { color: var(--suave); cursor: not-allowed; }
+    .botao:disabled:hover { background: transparent; }
+    .etiqueta {
+      float: right;
+      font-size: 0.7rem;
+      color: var(--suave);
+      margin-top: 3px;
+    }
+    .player-area { min-width: 0; }
+    .player {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .player iframe, .player .vazio {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .player .vazio {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--suave);
+      text-align: center;
+      padding: 20px;
+    }
+    .info h2 { font-size: 1.3rem; margin-bottom: 4px; }
+    .info p { color: var(--suave); font-size: 0.9rem; }
+    @media (max-width: 760px) {
+      .container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Desafio em <span>Dose Dupla</span></h1>
+  </header>
+
+  <main class="container">
+    <aside class="temporadas">
+      <div class="titulo-bloco">Temporadas</div>
+      <div id="lista-temporadas"></div>
+      <div class="titulo-bloco" style="margin-top:18px">Episódios</div>
+      <div id="lista-episodios"></div>
+    </aside>
+
+    <section class="player-area">
+      <div class="player" id="player"></div>
+      <div class="info">
+        <h2 id="titulo-atual">Escolha um episódio</h2>
+        <p id="subtitulo-atual"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="episodios.js"></script>
+  <script>
+    const elTemporadas = document.getElementById("lista-temporadas");
+    const elEpisodios = document.getElementById("lista-episodios");
+    const elPlayer = document.getElementById("player");
+    const elTitulo = document.getElementById("titulo-atual");
+    const elSub = document.getElementById("subtitulo-atual");
+
+    function extrairIdDrive(link) {
+      if (!link) return null;
+      const porCaminho = link.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (porCaminho) return porCaminho[1];
+      const porParametro = link.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (porParametro) return porParametro[1];
+      return null;
+    }
+
+    function mostrarVideo(episodio, temporada) {
+      const id = extrairIdDrive(episodio.link);
+      elTitulo.textContent = episodio.titulo;
+      elSub.textContent = temporada.nome;
+      if (id) {
+        elPlayer.innerHTML =
+          '<iframe src="https://drive.google.com/file/d/' + id + '/preview" ' +
+          'allow="autoplay; fullscreen" allowfullscreen></iframe>';
+      } else {
+        elPlayer.innerHTML = '<div class="vazio">Este episódio ainda não foi adicionado.</div>';
+      }
+    }
+
+    function mostrarEpisodios(indiceTemporada) {
+      const temporada = TEMPORADAS[indiceTemporada];
+      elEpisodios.innerHTML = "";
+      document.querySelectorAll("#lista-temporadas .botao").forEach((b, i) => {
+        b.classList.toggle("ativo", i === indiceTemporada);
+      });
+
+      temporada.episodios.forEach((ep) => {
+        const btn = document.createElement("button");
+        btn.className = "botao";
+        const disponivel = extrairIdDrive(ep.link) !== null;
+        btn.innerHTML = ep.titulo + (disponivel ? "" : '<span class="etiqueta">em breve</span>');
+        btn.disabled = !disponivel;
+        btn.onclick = () => {
+          document.querySelectorAll("#lista-episodios .botao").forEach(b => b.classList.remove("ativo"));
+          btn.classList.add("ativo");
+          mostrarVideo(ep, temporada);
+        };
+        elEpisodios.appendChild(btn);
+      });
+
+      const primeiro = temporada.episodios.find(ep => extrairIdDrive(ep.link));
+      if (primeiro) {
+        mostrarVideo(primeiro, temporada);
+        elEpisodios.querySelectorAll(".botao").forEach(b => {
+          if (b.textContent === primeiro.titulo) b.classList.add("ativo");
+        });
+      } else {
+        elPlayer.innerHTML = '<div class="vazio">Nenhum episódio disponível nesta temporada ainda.</div>';
+        elTitulo.textContent = temporada.nome;
+        elSub.textContent = "";
+      }
+    }
+
+    TEMPORADAS.forEach((temp, i) => {
+      const btn = document.createElement("button");
+      btn.className = "botao";
+      btn.textContent = temp.nome;
+      btn.onclick = () => mostrarEpisodios(i);
+      elTemporadas.appendChild(btn);
+    });
+
+    if (TEMPORADAS.length > 0) mostrarEpisodios(0);
+  </script>
+</body>
+</html>
